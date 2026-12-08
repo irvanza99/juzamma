@@ -553,3 +553,22 @@ body.ada-banner .ruang-pulau { height: calc(100svh - 760px); min-height: 12px; }
 body.ada-banner .tokoh img { height: clamp(100px, 17svh, 150px); }
 @media (max-height: 800px) { .tokoh { display: none; } }
 @media (max-height: 900px) { body.ada-banner .tokoh { display: none; } }
+
+/* ============ Puzzle per ayat (susunan vertikal) ============ */
+.zona-jawab, .zona-bank { flex-direction: column; align-items: stretch; flex-wrap: nowrap; }
+.zona-bank { gap: 10px; }
+.keping { display: flex; align-items: center; gap: 10px; width: 100%; padding: 6px 12px 8px; font-size: 1.5rem; line-height: 1.9; text-align: right; }
+.keping .teks { flex: 1; }
+.keping .spk { flex: none; color: var(--biru); opacity: .75; font-size: 1rem; }
+.keping .urut {
+  flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; direction: ltr;
+  font-family: "Lilita One"; font-size: 1rem; color: #fff; background: var(--biru); box-shadow: 0 2px 0 var(--biru-tua);
+}
+.keping.terkunci .urut { background: var(--hijau); box-shadow: 0 2px 0 var(--hijau-tua); }
+.keping.waqaf { border-style: dashed; }
+.keping.waqaf::before { content: "potongan"; position: absolute; top: -9px; left: 12px; font: 800 10px/1 "Nunito"; direction: ltr; background: #fff3c4; color: #8a5a0a; border-radius: 6px; padding: 2px 6px; }
+.keping-kosong { width: 100%; height: 52px; display: grid; place-items: center; font-family: "Lilita One"; color: #d7b46a; font-size: 1.1rem; }
+.gulungan.awal { cursor: default; }
+.gulungan .judul-surah { display: block; font-family: "Lilita One"; font-size: 1.4rem; color: var(--kayu-tua); }
+.terjemah { text-align: left; }
+.terjemah div { margin: 3px 0; }

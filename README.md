@@ -5,7 +5,7 @@ Game hafalan Juz 'Amma (surah 78–114) untuk anak. Anak mendengar ayat dari qar
 ## Fitur
 
 - **Peta petualangan** berisi 37 surah, dimulai dari An-Nas. Surah berikutnya terbuka setelah surah sebelumnya selesai.
-- **Sambung Ayat (puzzle):** dengar ayat, lalu susun potongan-potongan ayat berikutnya dengan diketuk atau diseret. Setiap potongan bisa didengar bacaannya (suara per kata).
+- **Sambung Ayat (puzzle):** dengar ayat, lalu susun 3–4 ayat berikutnya sesuai urutan dengan diketuk atau diseret. Ayat panjang dipecah di tanda waqaf. Salah susun berarti mengulang dari ayat pertama.
 - **Susun Ayat:** susun kartu ayat sesuai urutan nomor.
 - **Suara di semua ayat:** ketuk kartu atau pilihan untuk mendengar, jadi anak yang belum lancar membaca tetap bisa bermain.
 - **Nyawa, bintang, poin, dan lencana** (Pembelajar, Pejuang, dan Penjaga Ayat).
