@@ -1074,7 +1074,14 @@ function pasangLatarDunia() {
 /* ================= MULAI ================= */
 pasangLatarDunia();
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
-  navigator.serviceWorker.register("sw.js").catch(() => {});
+  // Saat versi baru aktif, muat ulang sekali (kecuali anak sedang bermain misi)
+  const adaSebelumnya = !!navigator.serviceWorker.controller;
+  let sudahMuatUlang = false;
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (!adaSebelumnya || sudahMuatUlang || document.body.classList.contains("sedang-main")) return;
+    sudahMuatUlang = true; location.reload();
+  });
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
 }
 bukaDB().then(() => {
   const st = { nama: P() ? "beranda" : "pemain", param: {} };
