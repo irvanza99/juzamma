@@ -1,6 +1,6 @@
 /* Service worker: menyimpan file game agar bisa dibuka tanpa internet.
    Naikkan VERSI setiap kali ada file yang diubah, supaya perangkat mengambil versi baru. */
-const VERSI = "juz-amma-v4";
+const VERSI = "juz-amma-v5";
 const FILE = [
   "./",
   "index.html",

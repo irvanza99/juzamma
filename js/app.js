@@ -7,7 +7,7 @@
 /* ================= KONFIGURASI ================= */
 const SURAH = Object.fromEntries(JUZ.map((s) => [s.n, s]));
 const URUT = JUZ.map((s) => s.n).sort((a, b) => b - a); // petualangan dimulai dari An-Nas
-const UKURAN_SAMBUNG = 10; // soal per misi Sambung Ayat
+const UKURAN_SAMBUNG = 5; // soal per misi Sambung Ayat
 const UKURAN_SUSUN = 3; // ayat per misi Susun Ayat
 const NYAWA = 3;
 const KUNCI = "petualanganJuzAmma:v1";
@@ -228,38 +228,55 @@ function hentikanAudio() {
   if (pemutar) { pemutar.onended = null; pemutar.onerror = null; pemutar.pause(); pemutar = null; }
   if (urlAktif) { URL.revokeObjectURL(urlAktif); urlAktif = null; }
 }
-async function putar(n, no, sesudah) {
+/* Kata per kata (Quran.com word-by-word), untuk potongan puzzle */
+const kataAyat = (n, no) => SURAH[n].ayat[no - 1][0].split(" ").filter(Boolean);
+const kunciKata = (n, no, w) => `kata:${n}:${no}:${w}`;
+const sumberKata = (n, no, w) => [`https://audio.qurancdn.com/wbw/${pad3(n)}_${pad3(no)}_${pad3(w)}.mp3`];
+function hitungKata(daftarN) {
+  let ada = 0, total = 0;
+  for (const n of daftarN) SURAH[n].ayat.forEach((_, i) => kataAyat(n, i + 1).forEach((__, w) => { total++; if (tersimpan.has(kunciKata(n, i + 1, w + 1))) ada++; }));
+  return { ada, total };
+}
+
+async function putarSumber(kunci, sumber, sesudah, diam = false) {
   hentikanAudio();
-  const token = tokenPutar, q = qariAktif();
-  const blob = await dbAmbil(kunciAudio(q.id, n, no));
+  const token = tokenPutar;
+  const blob = await dbAmbil(kunci);
   if (token !== tokenPutar) return;
   let daftar;
   if (blob) { urlAktif = URL.createObjectURL(blob); daftar = [urlAktif]; }
-  else if (navigator.onLine) daftar = sumberOnline(q, n, no);
-  else { toast("Suara belum tersimpan. Unduh dulu di Pengaturan saat ada internet."); return; }
+  else if (navigator.onLine) daftar = sumber;
+  else { if (!diam) toast("Suara belum tersimpan. Unduh dulu di Pengaturan saat ada internet."); return; }
   const a = new Audio(); pemutar = a; let i = 0;
   const coba = () => {
-    if (i >= daftar.length) { toast("Suara gagal diputar. Periksa koneksi internet."); return; }
+    if (i >= daftar.length) { if (!diam) toast("Suara gagal diputar. Periksa koneksi internet."); else if (sesudah) sesudah(); return; }
     a.src = daftar[i++]; a.play().catch(() => {});
   };
   a.onerror = () => { if (pemutar === a) coba(); };
   a.onended = () => { if (pemutar === a && sesudah) sesudah(); };
   coba();
 }
+function putar(n, no, sesudah) { const q = qariAktif(); return putarSumber(kunciAudio(q.id, n, no), sumberOnline(q, n, no), sesudah); }
 function putarBerurutan(daftar, selesai) {
   let i = 0;
   const lanjut = () => { if (i < daftar.length) { const [n, no] = daftar[i++]; putar(n, no, lanjut); } else if (selesai) selesai(); };
   lanjut();
 }
+/* Memutar beberapa kata berurutan: [[n, no, w], ...] */
+function putarKata(daftar) {
+  let i = 0;
+  const lanjut = () => { if (i < daftar.length) { const [n, no, w] = daftar[i++]; putarSumber(kunciKata(n, no, w), sumberKata(n, no, w), lanjut, i > 1); } };
+  lanjut();
+}
 
 const unduhan = { jalan: false, berhenti: false, selesai: 0, total: 0, gagal: 0 };
-async function unduhSatu(q, n, no) {
-  for (const url of sumberOnline(q, n, no)) {
+async function unduhSatu(sumber) {
+  for (const url of sumber) {
     try {
       const r = await fetch(url, { mode: "cors" });
       if (!r.ok) continue;
       const b = await r.blob();
-      if (b.size > 1000) return b;
+      if (b.size > 300) return b;
     } catch (e) { /* coba sumber berikutnya */ }
   }
   return null;
@@ -270,35 +287,40 @@ async function unduhAudio(daftarN) {
   if (!idb) { toast("Browser ini tidak mendukung penyimpanan offline."); return; }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
   const q = qariAktif(), antre = [];
-  for (const n of daftarN) for (let no = 1; no <= SURAH[n].ayat.length; no++)
-    if (!tersimpan.has(kunciAudio(q.id, n, no))) antre.push([n, no]);
+  for (const n of daftarN) for (let no = 1; no <= SURAH[n].ayat.length; no++) {
+    const k = kunciAudio(q.id, n, no);
+    if (!tersimpan.has(k)) antre.push([k, sumberOnline(q, n, no)]);
+    kataAyat(n, no).forEach((_, w) => { const kk = kunciKata(n, no, w + 1); if (!tersimpan.has(kk)) antre.push([kk, sumberKata(n, no, w + 1)]); });
+  }
   Object.assign(unduhan, { jalan: true, berhenti: false, selesai: 0, total: antre.length, gagal: 0 });
   perbaruiUnduhUI();
   const pekerja = async () => {
     while (antre.length && !unduhan.berhenti) {
-      const [n, no] = antre.shift();
-      const b = await unduhSatu(q, n, no);
-      if (b) { try { await dbSimpan(kunciAudio(q.id, n, no), b); } catch (e) { unduhan.gagal++; } } else unduhan.gagal++;
-      unduhan.selesai++; perbaruiUnduhUI();
+      const [k, sumber] = antre.shift();
+      const b = await unduhSatu(sumber);
+      if (b) { try { await dbSimpan(k, b); } catch (e) { unduhan.gagal++; } } else unduhan.gagal++;
+      unduhan.selesai++; if (unduhan.selesai % 5 === 0 || !antre.length) perbaruiUnduhUI();
     }
   };
-  await Promise.all([pekerja(), pekerja(), pekerja(), pekerja()]);
+  await Promise.all([pekerja(), pekerja(), pekerja(), pekerja(), pekerja(), pekerja()]);
   unduhan.jalan = false; perbaruiUnduhUI();
-  toast(unduhan.berhenti ? "Unduhan dihentikan." : unduhan.gagal ? `${unduhan.gagal} ayat gagal diunduh. Coba lagi atau pakai Impor mp3.` : "Selesai! Suara tersimpan untuk offline.", 4000);
+  toast(unduhan.berhenti ? "Unduhan dihentikan." : unduhan.gagal ? `${unduhan.gagal} suara gagal diunduh. Coba lagi atau pakai Impor mp3.` : "Selesai! Suara tersimpan untuk offline.", 4000);
 }
 function perbaruiUnduhUI() {
   const st = $("#statusAudio");
   if (st) {
     const { ada, total } = hitungAudio(URUT);
-    st.textContent = unduhan.jalan ? `Mengunduh… ${unduhan.selesai}/${unduhan.total}` : `Tersimpan: ${ada} dari ${total} ayat` + (ada === total ? " ✅ siap offline" : "");
+    const kt = hitungKata(URUT);
+    st.textContent = unduhan.jalan ? `Mengunduh… ${unduhan.selesai}/${unduhan.total}` : `Tersimpan: ${ada}/${total} ayat · ${kt.ada}/${kt.total} kata` + (ada === total && kt.ada === kt.total ? " ✅ siap offline" : "");
     $("#barAudio").style.width = (unduhan.jalan ? (unduhan.selesai / Math.max(1, unduhan.total)) : ada / total) * 100 + "%";
     const b = $("#btnUnduh");
     if (b) { b.dataset.aksi = unduhan.jalan ? "hentikanUnduh" : "unduhSemua"; b.innerHTML = unduhan.jalan ? `${ikon("x")} Hentikan` : `${ikon("download")} Unduh semua`; }
   }
   const s = $("#statusSurah");
   if (s) {
-    const { ada, total } = hitungAudio([+s.dataset.n]);
-    s.innerHTML = unduhan.jalan ? `Mengunduh suara… ${unduhan.selesai}/${unduhan.total}` : ada === total ? "🎧 Suara tersimpan, bisa main offline" : `🎧 Suara offline: ${ada}/${total} ayat`;
+    const n = +s.dataset.n, h1 = hitungAudio([n]), h2 = hitungKata([n]);
+    const ada = h1.ada + h2.ada, total = h1.total + h2.total;
+    s.innerHTML = unduhan.jalan ? `Mengunduh suara… ${unduhan.selesai}/${unduhan.total}` : ada === total ? "🎧 Suara tersimpan, bisa main offline" : `🎧 Suara offline: ${ada}/${total}`;
     const b = $("#btnUnduhSurah"); if (b) b.hidden = ada === total || unduhan.jalan;
   }
 }
@@ -419,7 +441,7 @@ LAYAR.surah = ({ n, mode = "sambung" }) => {
           <button class="${mode === "sambung" ? "aktif" : ""}" data-aksi="tabMode" data-n="${n}" data-mode="sambung">🧩 Sambung Ayat</button>
           <button class="${mode === "susun" ? "aktif" : ""}" data-aksi="tabMode" data-n="${n}" data-mode="susun">🔢 Susun Ayat</button>
         </div>
-        <p class="info" style="margin:-4px 0 12px">${mode === "sambung" ? "Dengarkan ayat, lalu pilih ayat yang menyambungnya." : "Susun ayat-ayat sesuai urutan yang benar."}</p>
+        <p class="info" style="margin:-4px 0 12px">${mode === "sambung" ? "Dengarkan ayat, lalu susun potongan ayat berikutnya." : "Susun ayat-ayat sesuai urutan yang benar."}</p>
         <div class="misi-daftar">${daftar.map((m) => {
           const buka = misiTerbuka(m);
           return `<button class="misi" data-aksi="mainMisi" data-id="${m.id}" ${buka ? "" : "disabled"}>
@@ -455,25 +477,73 @@ function mulaiMisi(id, ganti = false) {
 }
 
 function teksAyat(n, no) { return SURAH[n].ayat[no - 1][0]; }
-function buatOpsi(n, p) {
-  const s = SURAH[n], prompt = teksAyat(n, p), jawab = teksAyat(n, p + 1);
-  // semua ayat yang juga sah menyambung teks yang sama (mis. ayat berulang di Al-Kafirun)
-  const sah = new Set();
-  s.ayat.forEach((a, i) => { if (a[0] === prompt && i + 1 < s.ayat.length) sah.add(s.ayat[i + 1][0]); });
-  const pakai = new Set([...sah, prompt]);
-  const kandidat = [];
-  const tambah = (sn, no) => { const t = teksAyat(sn, no); if (!pakai.has(t)) { pakai.add(t); kandidat.push({ n: sn, no, teks: t }); } };
-  acak(s.ayat.map((_, i) => i + 1)).forEach((no) => tambah(n, no));
-  const butuh = S.tingkat === "sulit" ? 3 : 2;
-  for (const tetangga of [n + 1, n - 1, n + 2, n - 2]) {
-    if (kandidat.length >= butuh) break;
-    if (SURAH[tetangga]) acak(SURAH[tetangga].ayat.map((_, i) => i + 1)).forEach((no) => tambah(tetangga, no));
-  }
-  return acak([{ n, no: p + 1, teks: jawab, benar: true }, ...kandidat.slice(0, butuh)]);
+
+/* ---------- Puzzle Sambung Ayat: susun potongan ayat berikutnya ---------- */
+function bagiRata(arr, k) {
+  const hasil = []; let mulai = 0;
+  for (let i = 0; i < k; i++) { const ukuran = Math.round((arr.length - mulai) / (k - i)); hasil.push(arr.slice(mulai, mulai + ukuran)); mulai += ukuran; }
+  return hasil.filter((x) => x.length);
 }
+function kepingAyat(n, no, k) {
+  const kata = kataAyat(n, no).map((t, i) => ({ t, w: i + 1 }));
+  return bagiRata(kata, Math.max(1, Math.min(k, kata.length))).map((g) => ({ teks: g.map((x) => x.t).join(" "), kata: g.map((x) => [n, no, x.w]) }));
+}
+let idKeping = 0;
 function siapkanSoal() {
-  const p = G.soal[G.i];
-  G.opsi = buatOpsi(G.m.n, p); G.terjawab = false; G.salahSoal = 0; G.pakaiPetunjuk = false;
+  const n = G.m.n, p = G.soal[G.i], target = p + 1, jml = kataAyat(n, target).length, sulit = S.tingkat === "sulit";
+  const k = sulit ? Math.min(jml, 7) : jml <= 3 ? jml : Math.min(4, Math.ceil(jml / 2));
+  const benar = kepingAyat(n, target, k).map((x) => ({ ...x, id: ++idKeping }));
+  // umpan (potongan dari ayat lain) agar tetap menantang
+  const umpan = [], perlu = (sulit ? 1 : 0) + (benar.length < 2 ? 2 : 0);
+  const sudah = new Set(benar.map((x) => x.teks));
+  const kandidat = acak(SURAH[n].ayat.map((_, i) => i + 1).filter((no) => no !== target && no !== p));
+  if (kandidat.length < 2 && SURAH[n + 1]) kandidat.push(...SURAH[n + 1].ayat.map((_, i) => -(i + 1)));
+  for (const no of kandidat) {
+    if (umpan.length >= perlu) break;
+    const sn = no < 0 ? n + 1 : n, an = Math.abs(no);
+    const pot = kepingAyat(sn, an, Math.max(1, Math.round(kataAyat(sn, an).length / Math.max(1, Math.round(jml / benar.length)))));
+    const pilih = ambil(pot);
+    if (pilih && !sudah.has(pilih.teks)) { sudah.add(pilih.teks); umpan.push({ ...pilih, id: ++idKeping, umpan: true }); }
+  }
+  G.keping = Object.fromEntries([...benar, ...umpan].map((x) => [x.id, x]));
+  G.urutan = benar.map((x) => x.teks);
+  let bank = acak([...benar, ...umpan].map((x) => x.id));
+  if (bank.length > 1 && bank.every((id, i) => benar[i] && G.keping[id].teks === benar[i].teks)) bank.reverse();
+  G.bank = bank; G.jawab = []; G.kunci = 0;
+  G.terjawab = false; G.salahSoal = 0; G.pakaiPetunjuk = false; G.pesan = ""; G.pesanTipe = "";
+}
+function periksaJawaban() {
+  if (G.terjawab || G.jawab.length < G.urutan.length) return;
+  let cocok = 0;
+  while (cocok < G.urutan.length && G.keping[G.jawab[cocok]].teks === G.urutan[cocok]) cocok++;
+  const n = G.m.n, p = G.soal[G.i];
+  if (cocok === G.urutan.length) {
+    G.terjawab = true; G.kunci = cocok;
+    G.poin += G.salahSoal ? 50 : 100;
+    G.pesan = ambil(["Benar! 👏", "MasyaAllah! ✨", "Hebat sekali! 🌟", "Tepat! 🎉"]); G.pesanTipe = "ok";
+    SFX.benar(); renderSambung(); animasiLebah("lompat");
+    tunda(() => putar(n, p + 1), 350);
+  } else {
+    G.salahSoal++; G.nyawa--;
+    const salah = G.jawab.slice(cocok);
+    G.jawab = G.jawab.slice(0, cocok); G.kunci = cocok; G.bank.push(...salah); G.goyang = salah;
+    G.pesan = G.nyawa > 0 ? (cocok ? `${cocok} potongan pertama sudah benar. Coba lagi!` : "Belum tepat, dengarkan lagi ya.") : "Nyawa habis…"; G.pesanTipe = "salah";
+    SFX.salah(); renderSambung(); animasiLebah("goyang");
+    if (G.nyawa <= 0) tunda(misiGagal, 1100);
+  }
+}
+function pindahKeping(id, keJawab, posisi) {
+  if (G.terjawab) return;
+  const iJ = G.jawab.indexOf(id);
+  if (iJ >= 0 && iJ < G.kunci) return; // potongan terkunci
+  G.jawab = G.jawab.filter((x) => x !== id); G.bank = G.bank.filter((x) => x !== id);
+  if (keJawab) {
+    const pos = Math.max(G.kunci, Math.min(posisi == null ? G.jawab.length : posisi, G.jawab.length));
+    G.jawab.splice(pos, 0, id);
+  } else G.bank.push(id);
+  G.pesan = ""; G.pesanTipe = "";
+  renderSambung();
+  if (G.jawab.length === G.urutan.length) tunda(periksaJawaban, 350);
 }
 
 LAYAR.main = ({ id }) => {
@@ -501,23 +571,30 @@ function animasiLebah(kelas) {
 }
 
 function renderSambung(animasi = false) {
-  const n = G.m.n, p = G.soal[G.i], t = tahapLebah(), huruf = "ABCD";
+  const n = G.m.n, p = G.soal[G.i], t = tahapLebah(), sisa = G.urutan.length - G.jawab.length;
+  const keping = (id, i, diJawab) => {
+    const k = G.keping[id], kunci = diJawab && (i < G.kunci || G.terjawab);
+    return `<div class="keping ${kunci ? "terkunci" : ""} ${G.goyang && G.goyang.includes(id) ? "goyang" : ""}" data-keping="${id}" role="button" tabindex="0" aria-label="Potongan ayat">${k.teks}</div>`;
+  };
   kerangkaMain(`
     <div class="pemandu"><span id="pemandu">${lebahSVG(t, G.terjawab ? "senang" : "biasa", t >= 3 ? "terbang" : "")}</span>
       <div class="gulungan" data-aksi="dengarSoal" role="button" aria-label="Dengar ayat ${p}">
         <span class="label">${ikon("speaker")} Ayat ${p}</span><span class="arab">${teksAyat(n, p)}</span></div></div>
-    <div class="tanya">Lanjutkan ayat berikutnya!</div>
-    <div class="opsi-daftar">${G.opsi.map((o, i) => `
-      <div class="opsi ${o.status || ""}" role="button" tabindex="0" data-aksi="jawab" data-i="${i}">
-        <span class="huruf">${huruf[i]}</span><span class="arab">${o.teks}</span>
-        <button class="tombol-gbr dengar" data-aksi="dengarOpsi" data-i="${i}" aria-label="Dengar pilihan ${huruf[i]}">${gbr("btn-suara")}</button>
-      </div>`).join("")}</div>
+    <div class="tanya">Susun ayat ${p + 1} sesudahnya!</div>
+    <div class="zona-jawab ${G.terjawab ? "benar" : ""}" data-zona="jawab">
+      ${G.jawab.map((id, i) => keping(id, i, true)).join("")}
+      ${[...Array(Math.max(0, sisa))].map(() => `<div class="keping-kosong"></div>`).join("")}
+    </div>
+    ${G.terjawab ? "" : `<div class="info" style="text-align:center;margin:8px 0 4px">Ketuk atau seret potongan ke kotak atas ⬆️</div>
+    <div class="zona-bank" data-zona="bank">${G.bank.map((id) => keping(id, -1, false)).join("") || `<span class="info">Semua potongan sudah dipakai</span>`}</div>`}
     <div class="pesan ${G.pesanTipe || ""}" id="pesan">${G.pesan || ""}</div>
     ${G.terjawab
       ? `<div class="terjemah">“${esc(SURAH[n].ayat[p][1])}”</div><div style="margin-top:14px"><button class="btn besar" data-aksi="soalBerikut">${ikon("play")} ${G.i + 1 < G.soal.length ? "Lanjut" : "Selesai"}</button></div>`
-      : `<div class="kontrol"><button class="btn biru" data-aksi="dengarSoal">${ikon("speaker")} Dengar Ayat</button>
+      : `<div class="kontrol tiga"><button class="btn biru" data-aksi="dengarSoal">${ikon("speaker")} Ayat ${p}</button>
+         <button class="btn oranye" data-aksi="dengarTarget">${ikon("speaker")} Ayat ${p + 1}</button>
          <button class="btn ungu" data-aksi="petunjuk">${ikon("bulb")} Petunjuk</button></div>`}
   `, `Soal ${G.i + 1} dari ${G.soal.length}`, animasi);
+  G.goyang = null;
   if (animasi) tunda(() => putar(n, p), 350);
 }
 
@@ -691,7 +768,7 @@ LAYAR.pengaturan = () => {
           <button class="${S.tingkat === "mudah" ? "aktif" : ""}" data-aksi="tingkat" data-v="mudah">😊 Mudah</button>
           <button class="${S.tingkat === "sulit" ? "aktif" : ""}" data-aksi="tingkat" data-v="sulit">💪 Sulit</button>
         </div>
-        <p class="info">Mudah: 3 pilihan jawaban dan ayat pertama Susun Ayat sudah terpasang. Sulit: 4 pilihan dan semua ayat harus disusun.</p>
+        <p class="info">Mudah: potongan lebih sedikit (2–4) dan ayat pertama Susun Ayat sudah terpasang. Sulit: potongan per kata (sampai 7), ada 1 potongan pengecoh, dan mendengar ayat jawaban dihitung sebagai petunjuk.</p>
 
         <p class="subjudul" style="margin-top:20px">🎧 Suara qari</p>
         <select class="isian" data-aksi-ubah="qari">${QARI.map((q) => `<option value="${q.id}" ${q.id === S.qari ? "selected" : ""}>${q.nama}</option>`).join("")}</select>
@@ -703,7 +780,7 @@ LAYAR.pengaturan = () => {
           <button class="btn merah kecil" data-aksi="hapusAudio">${ikon("x")} Hapus</button>
           <input type="file" id="fileMp3" accept="audio/*" multiple hidden>
         </div>
-        <p class="info">Unduh sekali saat ada internet (sekitar 50–80 MB per qari), lalu suara bisa diputar tanpa internet. Jika unduhan gagal, impor file mp3 per ayat bernama seperti <b>114001.mp3</b> (surah 114, ayat 1).</p>
+        <p class="info">Unduh sekali saat ada internet (sekitar 50–80 MB per qari, termasuk suara per kata untuk puzzle), lalu suara bisa diputar tanpa internet. Jika unduhan gagal, impor file mp3 per ayat bernama seperti <b>114001.mp3</b> (surah 114, ayat 1).</p>
 
         <p class="subjudul" style="margin-top:20px">⚙️ Lainnya</p>
         <label class="saklar"><span>Efek suara (benar/salah)</span><input type="checkbox" data-aksi-ubah="efek" ${S.efek ? "checked" : ""}></label>
@@ -721,7 +798,7 @@ LAYAR.bantuan = () => {
     <div class="kartu" style="margin-top:16px">${kepalaKartu("Bantuan")}
       <div class="badan">
         <p class="subjudul">🧩 Sambung Ayat</p>
-        <p>Dengarkan ayat di gulungan, lalu pilih ayat <b>berikutnya</b>. Ketuk tombol ${ikon("speaker")} di setiap pilihan untuk mendengarnya, jadi anak yang belum lancar membaca tetap bisa bermain.</p>
+        <p>Dengarkan ayat di gulungan, lalu susun potongan-potongan ayat <b>berikutnya</b> di kotak jawaban. Ketuk potongan untuk mendengar bacaannya dan memindahkannya, atau seret untuk mengatur urutan. Potongan yang sudah benar berubah hijau dan terkunci.</p>
         <p class="subjudul">🔢 Susun Ayat</p>
         <p>Ketuk kartu ayat untuk mendengarnya, lalu ketuk kotak bernomor yang sesuai urutannya.</p>
         <p class="subjudul">❤️ Nyawa & ⭐ Bintang</p>
@@ -731,7 +808,7 @@ LAYAR.bantuan = () => {
         <p class="subjudul">📴 Main tanpa internet</p>
         <p>Buka game ini sekali saat online, lalu unduh suara qari di Pengaturan. Setelah itu game bisa dimainkan offline. Di HP, pilih “Tambahkan ke layar utama” agar terasa seperti aplikasi.</p>
         <p class="subjudul">📚 Sumber</p>
-        <p class="info">Teks Al-Qur'an (rasm Utsmani) dan terjemahan Indonesia: paket quran-json (CC BY 4.0) dari The Noble Qur'an Encyclopedia. Suara qari diputar dari cdn.islamic.network dan everyayah.com. Font: Amiri, Lilita One, Nunito (SIL OFL). Tanda baca teks Utsmani bisa berbeda sedikit dengan Mushaf Standar Indonesia.</p>
+        <p class="info">Teks Al-Qur'an (rasm Utsmani) dan terjemahan Indonesia: paket quran-json (CC BY 4.0) dari The Noble Qur'an Encyclopedia. Suara qari diputar dari cdn.islamic.network dan everyayah.com, suara per kata dari Quran.com (audio.qurancdn.com). Font: Amiri, Lilita One, Nunito (SIL OFL). Tanda baca teks Utsmani bisa berbeda sedikit dengan Mushaf Standar Indonesia.</p>
       </div></div>`);
 };
 
@@ -774,39 +851,27 @@ const AKSI = {
   dengarUlang: (d) => putarBerurutan(d.ayat.split(",").map((no) => [+d.n, +no])),
   keluarMain: () => { if (confirm("Keluar dari misi ini? Kemajuan misi ini tidak disimpan.")) ke("surah", { n: G.m.n, mode: G.m.mode }, true); },
 
-  /* Sambung Ayat */
+  /* Sambung Ayat (puzzle) */
   dengarSoal: () => putar(G.m.n, G.soal[G.i]),
-  dengarOpsi: (d) => { const o = G.opsi[+d.i]; putar(o.n, o.no); },
-  jawab: (d) => {
-    if (G.terjawab) return;
-    const o = G.opsi[+d.i];
-    if (o.status) return;
-    if (o.benar) {
-      o.status = "benar"; G.terjawab = true;
-      G.opsi.forEach((x) => { if (!x.status) x.status = "pudar"; });
-      G.poin += G.salahSoal ? 50 : 100;
-      G.pesan = ambil(["Benar! 👏", "MasyaAllah! ✨", "Hebat sekali! 🌟", "Tepat! 🎉"]); G.pesanTipe = "ok";
-      SFX.benar(); renderSambung(); animasiLebah("lompat");
-      tunda(() => putar(o.n, o.no), 300);
-    } else {
-      o.status = "salah"; G.salahSoal++; G.nyawa--;
-      G.pesan = G.nyawa > 0 ? "Belum tepat, dengarkan lagi ya." : "Nyawa habis…"; G.pesanTipe = "salah";
-      SFX.salah(); renderSambung(); animasiLebah("goyang");
-      const el = document.querySelectorAll(".opsi")[+d.i]; if (el) el.classList.add("goyang");
-      if (G.nyawa <= 0) tunda(misiGagal, 1100);
-    }
+  dengarTarget: () => {
+    if (S.tingkat === "sulit" && !G.pakaiPetunjuk) { G.pakaiPetunjuk = true; G.petunjuk++; toast("Di tingkat Sulit, mendengar ayat jawaban dihitung sebagai petunjuk."); }
+    putar(G.m.n, G.soal[G.i] + 1);
   },
   petunjuk: () => {
     if (G.terjawab) return;
-    const salah = G.opsi.filter((x) => !x.benar && !x.status);
-    if (!salah.length) { toast("Tinggal satu pilihan!"); return; }
+    // kembalikan potongan yang salah tempat, lalu pasang potongan benar berikutnya
+    let cocok = G.kunci;
+    while (cocok < G.jawab.length && G.keping[G.jawab[cocok]].teks === G.urutan[cocok]) cocok++;
+    const lepas = G.jawab.slice(cocok); G.jawab = G.jawab.slice(0, cocok); G.bank.push(...lepas);
+    const id = G.bank.find((x) => G.keping[x].teks === G.urutan[cocok] && !G.keping[x].umpan) ?? G.bank.find((x) => G.keping[x].teks === G.urutan[cocok]);
+    if (id == null) return;
+    G.bank = G.bank.filter((x) => x !== id); G.jawab.push(id); G.kunci = G.jawab.length;
     if (!G.pakaiPetunjuk) { G.petunjuk++; G.pakaiPetunjuk = true; }
-    ambil(salah).status = "pudar";
-    G.pesan = "Satu pilihan salah sudah disembunyikan."; G.pesanTipe = "";
-    SFX.klik(); renderSambung();
+    G.pesan = "Satu potongan sudah dipasang di tempatnya."; G.pesanTipe = "";
+    SFX.klik(); renderSambung(); putarKata(G.keping[id].kata);
+    if (G.jawab.length === G.urutan.length) tunda(periksaJawaban, 350);
   },
   soalBerikut: () => {
-    G.pesan = ""; G.pesanTipe = "";
     if (G.i + 1 < G.soal.length) { G.i++; siapkanSoal(); renderSambung(); tunda(() => putar(G.m.n, G.soal[G.i]), 250); window.scrollTo({ top: 0, behavior: "smooth" }); }
     else misiSelesai();
   },
@@ -859,6 +924,73 @@ app.addEventListener("change", (e) => {
   const k = e.target.dataset.aksiUbah; if (!k) return;
   if (k === "qari") { S.qari = e.target.value; simpan(); perbaruiUnduhUI(); }
   else { S[k] = e.target.checked; simpan(); }
+});
+
+/* ================= SERET & LEPAS POTONGAN AYAT ================= */
+let seret = null;
+app.addEventListener("pointerdown", (e) => {
+  const el = e.target.closest(".keping");
+  if (!el || !G || G.terjawab || el.classList.contains("terkunci")) return;
+  seret = { el, id: +el.dataset.keping, x: e.clientX, y: e.clientY, aktif: false, bayang: null, pid: e.pointerId };
+  el.setPointerCapture(e.pointerId);
+});
+app.addEventListener("pointermove", (e) => {
+  if (!seret || e.pointerId !== seret.pid) return;
+  const dx = e.clientX - seret.x, dy = e.clientY - seret.y;
+  if (!seret.aktif && Math.hypot(dx, dy) > 8) {
+    seret.aktif = true;
+    const r = seret.el.getBoundingClientRect();
+    const b = seret.el.cloneNode(true); b.classList.add("melayang");
+    b.style.cssText = `width:${r.width}px;left:${r.left}px;top:${r.top}px`;
+    document.body.appendChild(b); seret.bayang = b; seret.ox = e.clientX - r.left; seret.oy = e.clientY - r.top;
+    seret.el.classList.add("diseret");
+    putarKata(G.keping[seret.id].kata);
+  }
+  if (seret.aktif) {
+    seret.bayang.style.left = e.clientX - seret.ox + "px"; seret.bayang.style.top = e.clientY - seret.oy + "px";
+    const zona = zonaDi(e.clientX, e.clientY);
+    document.querySelectorAll("[data-zona]").forEach((z) => z.classList.toggle("sasaran", z === zona));
+  }
+});
+function zonaDi(x, y) {
+  return [...document.querySelectorAll("[data-zona]")].find((z) => { const r = z.getBoundingClientRect(); return x >= r.left - 10 && x <= r.right + 10 && y >= r.top - 20 && y <= r.bottom + 20; }) || null;
+}
+function posisiSisip(x, y) {
+  // urutan baca kanan-ke-kiri, atas-ke-bawah
+  const daftar = [...document.querySelectorAll('[data-zona="jawab"] .keping')].filter((k) => k !== seret.el);
+  for (let i = 0; i < daftar.length; i++) {
+    const r = daftar[i].getBoundingClientRect();
+    if (y < r.top || (y <= r.bottom && x > r.left + r.width / 2)) return i;
+  }
+  return daftar.length;
+}
+function akhiriSeret(e, batal) {
+  if (!seret || e.pointerId !== seret.pid) return;
+  const s0 = seret; seret = null;
+  document.querySelectorAll("[data-zona]").forEach((z) => z.classList.remove("sasaran"));
+  if (s0.bayang) s0.bayang.remove();
+  s0.el.classList.remove("diseret");
+  if (batal) return;
+  const diJawab = G.jawab.includes(s0.id);
+  if (!s0.aktif) { // ketuk: dengar + pindah ke kotak lain
+    putarKata(G.keping[s0.id].kata);
+    pindahKeping(s0.id, !diJawab);
+    return;
+  }
+  const zona = zonaDi(e.clientX, e.clientY);
+  if (zona && zona.dataset.zona === "jawab") {
+    seret = s0; const pos = posisiSisip(e.clientX, e.clientY); seret = null;
+    pindahKeping(s0.id, true, pos);
+  } else if (zona && zona.dataset.zona === "bank") pindahKeping(s0.id, false);
+  else renderSambung();
+}
+app.addEventListener("pointerup", (e) => akhiriSeret(e, false));
+app.addEventListener("pointercancel", (e) => akhiriSeret(e, true));
+app.addEventListener("keydown", (e) => {
+  const el = e.target.closest && e.target.closest(".keping");
+  if (el && (e.key === "Enter" || e.key === " ") && !el.classList.contains("terkunci")) {
+    e.preventDefault(); const id = +el.dataset.keping; putarKata(G.keping[id].kata); pindahKeping(id, !G.jawab.includes(id));
+  }
 });
 
 /* ================= LATAR DUNIA ================= */

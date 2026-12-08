@@ -5,7 +5,7 @@ Game hafalan Juz 'Amma (surah 78–114) untuk anak. Anak mendengar ayat dari qar
 ## Fitur
 
 - **Peta petualangan** berisi 37 surah, dimulai dari An-Nas. Surah berikutnya terbuka setelah surah sebelumnya selesai.
-- **Sambung Ayat:** dengar ayat, lalu pilih ayat yang menyambungnya (3–4 pilihan).
+- **Sambung Ayat (puzzle):** dengar ayat, lalu susun potongan-potongan ayat berikutnya dengan diketuk atau diseret. Setiap potongan bisa didengar bacaannya (suara per kata).
 - **Susun Ayat:** susun kartu ayat sesuai urutan nomor.
 - **Suara di semua ayat:** ketuk kartu atau pilihan untuk mendengar, jadi anak yang belum lancar membaca tetap bisa bermain.
 - **Nyawa, bintang, poin, dan lencana** (Pembelajar, Pejuang, dan Penjaga Ayat).
@@ -59,7 +59,7 @@ icons/                ikon aplikasi
 ## Sumber & lisensi pihak ketiga
 
 - **Teks Al-Qur'an (rasm Utsmani) dan terjemahan Indonesia:** paket [quran-json](https://github.com/risan/quran-json) v3.1.2 (CC BY 4.0). Teks berasal dari [The Noble Qur'an Encyclopedia](https://quranenc.com). Tanda baca rasm Utsmani bisa sedikit berbeda dengan Mushaf Standar Indonesia, jadi sebaiknya diperiksa ustadz/ustadzah sebelum dipakai luas.
-- **Suara qari:** diputar dan diunduh dari `cdn.islamic.network` dan `everyayah.com`. File audio **tidak** disertakan di repositori ini. Rekaman qari memiliki hak cipta tersendiri, jadi periksa ketentuan masing-masing layanan sebelum digunakan di luar kegiatan pendidikan nonkomersial.
+- **Suara qari:** diputar dan diunduh dari `cdn.islamic.network` dan `everyayah.com`. Suara per kata untuk potongan puzzle dari Quran.com (`audio.qurancdn.com/wbw`). File audio **tidak** disertakan di repositori ini. Rekaman qari memiliki hak cipta tersendiri, jadi periksa ketentuan masing-masing layanan sebelum digunakan di luar kegiatan pendidikan nonkomersial.
 - **Font:** Amiri, Lilita One, dan Nunito (SIL Open Font License 1.1). Lisensinya ada di folder `fonts/`.
 - **Aset gambar** di `img/aset/` (tokoh anak, lebah, pulau rumput, papan kayu, gulungan, tombol, hati, bintang, piala, dan lain-lain) dipotong dari lembar aset yang dibuat dengan ChatGPT oleh pembuat game. Pemakaiannya mengikuti ketentuan layanan tersebut.
 - **Ilustrasi vektor** (tahap telur–kepompong Lebi, ikon kecil) digambar dengan kode SVG di `js/art.js`.

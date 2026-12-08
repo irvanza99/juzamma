@@ -503,3 +503,32 @@ img.gbr { display: inline-block; max-width: 100%; height: auto; -webkit-user-dra
 .dunia-latar .awan-jalan img { width: 100%; }
 .opsi .tombol-gbr.dengar { box-shadow: none; border: none; background: none; }
 .kartu.dunia { background: rgba(225,246,255,.72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+
+/* ============ Puzzle potongan ayat ============ */
+.zona-jawab, .zona-bank {
+  direction: rtl; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: flex-start;
+  border-radius: 20px; padding: 12px; transition: background .15s, box-shadow .15s;
+}
+.zona-jawab {
+  min-height: 82px; background: linear-gradient(#fffdf5, #fff1cf); border: 3px dashed #d7b46a;
+  box-shadow: inset 0 3px 6px rgba(150,100,20,.12);
+}
+.zona-jawab.benar { border: 3px solid var(--hijau); background: linear-gradient(#f0fff0, #c9f5c4); }
+.zona-bank { min-height: 70px; justify-content: center; background: rgba(43,140,240,.08); border: 3px solid rgba(43,140,240,.18); }
+.zona-jawab.sasaran, .zona-bank.sasaran { box-shadow: 0 0 0 4px rgba(255,200,61,.8); background-color: #fff8d6; }
+.keping {
+  font-family: "Amiri", serif; direction: rtl; font-size: 1.55rem; line-height: 1.7; padding: 4px 14px 6px;
+  border-radius: 16px; background: linear-gradient(#ffffff, #ffe9b8); border: 3px solid #e3b866; color: var(--tinta);
+  box-shadow: 0 5px 0 #c39a4a, 0 7px 10px rgba(0,0,0,.12); cursor: grab; user-select: none; -webkit-user-select: none;
+  touch-action: none; position: relative; transition: transform .1s;
+}
+.keping::after { content: ""; position: absolute; left: 10%; right: 10%; top: 3px; height: 35%; border-radius: 12px; background: linear-gradient(rgba(255,255,255,.8), rgba(255,255,255,0)); pointer-events: none; }
+.keping:active { transform: scale(.96); }
+.zona-jawab .keping { background: linear-gradient(#f1f8ff, #cfe5ff); border-color: #6aa8ea; box-shadow: 0 5px 0 #3f7fc4, 0 7px 10px rgba(0,0,0,.12); }
+.keping.terkunci { background: linear-gradient(#f0fff0, #b9efb2) !important; border-color: var(--hijau) !important; box-shadow: 0 5px 0 var(--hijau-tua) !important; cursor: default; }
+.keping.diseret { opacity: .3; }
+.keping.melayang { position: fixed; z-index: 100; pointer-events: none; transform: scale(1.08) rotate(-3deg); box-shadow: 0 14px 24px rgba(0,0,0,.3); opacity: .95; }
+.keping-kosong { width: 64px; height: 46px; border-radius: 14px; border: 3px dashed #e0c88f; background: rgba(255,255,255,.5); }
+.kontrol.tiga { grid-template-columns: 1fr 1fr; }
+.kontrol.tiga .btn:last-child { grid-column: 1 / -1; }
+.kontrol .btn { font-size: 1rem; padding: 11px 14px; }
