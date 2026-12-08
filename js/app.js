@@ -582,9 +582,8 @@ function renderSambung(animasi = false) {
   const rentang = a === b ? `ayat ${a}` : `ayat ${a}–${b}`;
   const keping = (id, i, diJawab) => {
     const k = G.keping[id], kunci = diJawab && (i < G.kunci || G.terjawab);
-    return `<div class="keping ${k.utuh ? "" : "waqaf"} ${kunci ? "terkunci" : ""} ${G.goyang && G.goyang.includes(id) ? "goyang" : ""}" data-keping="${id}" role="button" tabindex="0" aria-label="Potongan ayat">
-      ${diJawab ? `<span class="urut">${i + 1}</span>` : ""}<span class="teks">${k.teks}</span>
-      <button class="tombol-gbr putar-keping" data-aksi="putarKeping" data-id="${id}" aria-label="Dengar potongan ini">${gbr("btn-suara")}</button></div>`;
+    return `<div class="keping ${k.utuh ? "" : "waqaf"} ${kunci ? "terkunci" : ""} ${G.goyang && G.goyang.includes(id) ? "goyang" : ""}" data-keping="${id}" role="button" tabindex="0" aria-label="Potongan ayat: ketuk untuk mendengar, seret untuk memilih">
+      ${diJawab ? `<span class="urut">${i + 1}</span>` : ""}<span class="teks">${k.teks}</span><span class="spk-ikon" aria-hidden="true">${ikon("speaker")}</span></div>`;
   };
   kerangkaMain(`
     <div class="pemandu"><span id="pemandu">${lebahSVG(t, G.terjawab ? "senang" : "biasa", t >= 3 ? "terbang" : "")}</span>
@@ -596,7 +595,7 @@ function renderSambung(animasi = false) {
       ${G.jawab.map((id, i) => keping(id, i, true)).join("")}
       ${[...Array(Math.max(0, sisa))].map((_, i) => `<div class="keping-kosong">${G.jawab.length + i + 1}</div>`).join("")}
     </div>
-    ${G.terjawab ? "" : `<div class="info" style="text-align:center;margin:8px 0 4px">🔊 Dengarkan, lalu ketuk atau seret ke kotak atas ⬆️</div>
+    ${G.terjawab ? "" : `<div class="info" style="text-align:center;margin:8px 0 4px">👆 Ketuk untuk mendengar · ✋ seret ke kotak atas untuk memilih</div>
     <div class="zona-bank" data-zona="bank">${G.bank.map((id) => keping(id, -1, false)).join("") || `<span class="info">Semua potongan sudah dipakai</span>`}</div>`}
     <div class="pesan ${G.pesanTipe || ""}" id="pesan">${G.pesan || ""}</div>
     ${G.terjawab
@@ -808,7 +807,7 @@ LAYAR.bantuan = () => {
     <div class="kartu" style="margin-top:16px">${kepalaKartu("Bantuan")}
       <div class="badan">
         <p class="subjudul">🧩 Sambung Ayat</p>
-        <p>Dengarkan ayat di gulungan, lalu susun <b>ayat-ayat berikutnya</b> sesuai urutan di kotak jawaban. Ayat yang panjang dipecah di tanda waqaf. Tekan tombol 🔊 biru di setiap pilihan untuk mendengar bacaannya, jadi anak yang belum bisa membaca tetap bisa bermain. Ketuk potongan untuk memindahkannya, atau seret untuk mengatur urutan. Kalau susunannya salah, semua potongan kembali dan anak mengulang dari ayat pertama.</p>
+        <p>Dengarkan ayat di gulungan, lalu susun <b>ayat-ayat berikutnya</b> sesuai urutan di kotak jawaban. Ayat yang panjang dipecah di tanda waqaf. <b>Ketuk</b> pilihan untuk mendengar bacaannya, jadi anak yang belum bisa membaca tetap bisa bermain. <b>Seret</b> pilihan ke kotak jawaban untuk memilihnya, atau seret kembali ke bawah untuk membatalkan. Kalau susunannya salah, semua potongan kembali dan anak mengulang dari ayat pertama.</p>
         <p class="subjudul">🔢 Susun Ayat</p>
         <p>Ketuk kartu ayat untuk mendengarnya, lalu ketuk kotak bernomor yang sesuai urutannya.</p>
         <p class="subjudul">❤️ Nyawa & ⭐ Bintang</p>
@@ -862,20 +861,7 @@ const AKSI = {
   keluarMain: () => { if (confirm("Keluar dari misi ini? Kemajuan misi ini tidak disimpan.")) ke("surah", { n: G.m.n, mode: G.m.mode }, true); },
 
   /* Sambung Ayat (puzzle) */
-  putarKeping: (d) => {
-    const k = G && G.keping[+d.id]; if (!k) return;
-    document.querySelectorAll(".keping.diputar").forEach((x) => x.classList.remove("diputar"));
-    const el = document.querySelector(`.keping[data-keping="${d.id}"]`);
-    putarKeping(k);
-    if (el) {
-      el.classList.add("diputar");
-      let diam = 0;
-      const cek = setInterval(() => {
-        diam = !pemutar || pemutar.paused || pemutar.ended ? diam + 1 : 0;
-        if (diam >= 3 || !document.body.contains(el)) { el.classList.remove("diputar"); clearInterval(cek); }
-      }, 250);
-    }
-  },
+  putarKeping: (d) => dengarKeping(+d.id),
   dengarSoal: () => { const a = G.soal[G.i][0]; if (a > 1) putar(G.m.n, a - 1); },
   dengarTarget: () => {
     if (S.tingkat === "sulit" && !G.pakaiPetunjuk) { G.pakaiPetunjuk = true; G.petunjuk++; toast("Di tingkat Sulit, mendengar ayat jawaban dihitung sebagai petunjuk."); }
@@ -950,19 +936,33 @@ app.addEventListener("change", (e) => {
   else { S[k] = e.target.checked; simpan(); }
 });
 
-/* ================= SERET & LEPAS POTONGAN AYAT ================= */
+/* ================= SERET & LEPAS POTONGAN AYAT =================
+   Ketuk potongan = dengar bacaannya. Seret potongan = memilih / mengatur urutan. */
+function dengarKeping(id) {
+  const k = G && G.keping[id]; if (!k) return;
+  document.querySelectorAll(".keping.diputar").forEach((x) => x.classList.remove("diputar"));
+  const el = document.querySelector(`.keping[data-keping="${id}"]`);
+  putarKeping(k);
+  if (!el) return;
+  el.classList.add("diputar");
+  let diam = 0;
+  const cek = setInterval(() => {
+    diam = !pemutar || pemutar.paused || pemutar.ended ? diam + 1 : 0;
+    if (diam >= 3 || !document.body.contains(el)) { el.classList.remove("diputar"); clearInterval(cek); }
+  }, 250);
+}
 let seret = null;
 app.addEventListener("pointerdown", (e) => {
-  if (e.target.closest(".putar-keping")) return; // tombol dengar: hanya memutar suara
   const el = e.target.closest(".keping");
-  if (!el || !G || G.terjawab || el.classList.contains("terkunci")) return;
+  if (!el || !G) return;
+  if (G.terjawab || el.classList.contains("terkunci")) { dengarKeping(+el.dataset.keping); return; }
   seret = { el, id: +el.dataset.keping, x: e.clientX, y: e.clientY, aktif: false, bayang: null, pid: e.pointerId };
   el.setPointerCapture(e.pointerId);
 });
 app.addEventListener("pointermove", (e) => {
   if (!seret || e.pointerId !== seret.pid) return;
   const dx = e.clientX - seret.x, dy = e.clientY - seret.y;
-  if (!seret.aktif && Math.hypot(dx, dy) > 8) {
+  if (!seret.aktif && Math.hypot(dx, dy) > 12) {
     seret.aktif = true;
     const r = seret.el.getBoundingClientRect();
     const b = seret.el.cloneNode(true); b.classList.add("melayang");
@@ -996,10 +996,7 @@ function akhiriSeret(e, batal) {
   s0.el.classList.remove("diseret");
   if (batal) return;
   const diJawab = G.jawab.includes(s0.id);
-  if (!s0.aktif) { // ketuk: pindah ke kotak lain
-    pindahKeping(s0.id, !diJawab);
-    return;
-  }
+  if (!s0.aktif) { dengarKeping(s0.id); return; } // ketuk: hanya mendengar
   const zona = zonaDi(e.clientX, e.clientY);
   if (zona && zona.dataset.zona === "jawab") {
     seret = s0; const pos = posisiSisip(e.clientX, e.clientY); seret = null;
@@ -1011,7 +1008,8 @@ app.addEventListener("pointerup", (e) => akhiriSeret(e, false));
 app.addEventListener("pointercancel", (e) => akhiriSeret(e, true));
 app.addEventListener("keydown", (e) => {
   const el = e.target.closest && e.target.closest(".keping");
-  if (el && !e.target.closest(".putar-keping") && (e.key === "Enter" || e.key === " ") && !el.classList.contains("terkunci")) {
+  if (el && e.key === " ") { e.preventDefault(); dengarKeping(+el.dataset.keping); return; }
+  if (el && e.key === "Enter" && !el.classList.contains("terkunci")) {
     e.preventDefault(); const id = +el.dataset.keping; pindahKeping(id, !G.jawab.includes(id));
   }
 });

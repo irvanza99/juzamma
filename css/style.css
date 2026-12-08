@@ -579,3 +579,8 @@ body.ada-banner .tokoh img { height: clamp(100px, 17svh, 150px); }
 .keping.diputar { border-color: var(--emas) !important; box-shadow: 0 0 0 4px rgba(255,200,61,.7), 0 5px 0 #c39a4a !important; }
 .keping.diputar .putar-keping { animation: denyutSuara .6s ease-in-out infinite alternate; }
 @keyframes denyutSuara { from { transform: scale(1); } to { transform: scale(1.15); } }
+.keping .spk-ikon { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 1.05rem;
+  background: radial-gradient(circle at 35% 30%, #8fd0ff, var(--biru) 60%, var(--biru-tua)); border: 2px solid #fff; box-shadow: 0 3px 0 var(--biru-tua); }
+.keping.diputar .spk-ikon { animation: denyutSuara .6s ease-in-out infinite alternate; background: radial-gradient(circle at 35% 30%, #fff3a6, var(--emas) 60%, var(--emas-tua)); box-shadow: 0 3px 0 var(--emas-tua); }
+.keping { cursor: pointer; }
+.keping.terkunci { cursor: pointer; }
