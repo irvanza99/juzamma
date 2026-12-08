@@ -572,3 +572,10 @@ body.ada-banner .tokoh img { height: clamp(100px, 17svh, 150px); }
 .gulungan .judul-surah { display: block; font-family: "Lilita One"; font-size: 1.4rem; color: var(--kayu-tua); }
 .terjemah { text-align: left; }
 .terjemah div { margin: 3px 0; }
+
+/* Tombol dengar di setiap pilihan */
+.keping .putar-keping { width: 44px; height: 44px; flex: none; touch-action: manipulation; }
+.keping .spk { display: none; }
+.keping.diputar { border-color: var(--emas) !important; box-shadow: 0 0 0 4px rgba(255,200,61,.7), 0 5px 0 #c39a4a !important; }
+.keping.diputar .putar-keping { animation: denyutSuara .6s ease-in-out infinite alternate; }
+@keyframes denyutSuara { from { transform: scale(1); } to { transform: scale(1.15); } }
