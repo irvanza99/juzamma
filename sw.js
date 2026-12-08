@@ -1,6 +1,6 @@
 /* Service worker: menyimpan file game agar bisa dibuka tanpa internet.
    Naikkan VERSI setiap kali ada file yang diubah, supaya perangkat mengambil versi baru. */
-const VERSI = "juz-amma-v5";
+const VERSI = "juz-amma-v6";
 const FILE = [
   "./",
   "index.html",
@@ -50,6 +50,9 @@ const FILE = [
   "img/aset/rumput4.webp",
   "icons/icon-192.png",
   "icons/icon-512.png",
+  "icons/icon-512-maskable.png",
+  "icons/apple-touch-icon.png",
+  "icons/favicon-48.png",
 ];
 
 self.addEventListener("install", (e) => {

@@ -345,6 +345,8 @@ function ke(nama, param = {}, ganti = false) {
 window.addEventListener("popstate", (e) => tampil(e.state || { nama: "beranda", param: {} }));
 function tampil(st) {
   hentikanAudio(); hapusTimer();
+  document.body.classList.toggle("sedang-main", st.nama === "main");
+  perbaruiBanner();
   document.querySelectorAll(".konfeti").forEach((k) => k.remove());
   if (!P() && st.nama !== "pemain") st = { nama: "pemain", param: {} };
   (LAYAR[st.nama] || LAYAR.beranda)(st.param || {});
@@ -754,8 +756,6 @@ LAYAR.progres = () => {
 };
 
 /* ---------- Pengaturan ---------- */
-let promptPasang = null;
-window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptPasang = e; });
 LAYAR.pengaturan = () => {
   pasang(`
     <div class="kartu" style="margin-top:16px">${kepalaKartu("Pengaturan")}
@@ -785,7 +785,7 @@ LAYAR.pengaturan = () => {
         <p class="subjudul" style="margin-top:20px">⚙️ Lainnya</p>
         <label class="saklar"><span>Efek suara (benar/salah)</span><input type="checkbox" data-aksi-ubah="efek" ${S.efek ? "checked" : ""}></label>
         <label class="saklar"><span>Mode guru: buka semua surah</span><input type="checkbox" data-aksi-ubah="bukaSemua" ${S.bukaSemua ? "checked" : ""}></label>
-        ${promptPasang ? `<div style="margin-top:12px"><button class="btn biru blok" data-aksi="pasangApp">📲 Pasang sebagai aplikasi</button></div>` : ""}
+        ${diAplikasi() ? `<p class="info" style="margin-top:12px">✅ Game ini sudah terpasang sebagai aplikasi.</p>` : `<div style="margin-top:12px"><button class="btn biru blok" data-aksi="pasangApp">📲 Pasang sebagai aplikasi</button></div>`}
         <div style="margin-top:16px"><button class="btn merah blok" data-aksi="hapusPemain">Hapus data ${esc(P().nama)}</button></div>
       </div></div>`);
   perbaruiUnduhUI();
@@ -832,7 +832,7 @@ const AKSI = {
     await dbHapusQari(qariAktif().id); perbaruiUnduhUI(); toast("Suara dihapus.");
   },
   tingkat: (d) => { S.tingkat = d.v; simpan(); ke("pengaturan", {}, true); },
-  pasangApp: async () => { if (promptPasang) { promptPasang.prompt(); await promptPasang.userChoice; promptPasang = null; ke("pengaturan", {}, true); } },
+  pasangApp: () => pasangAplikasi(),
   hapusPemain: () => {
     if (!confirm(`Hapus semua bintang, poin, dan Lebi milik ${P().nama}?`)) return;
     delete S.pemain[S.aktif]; S.aktif = Object.keys(S.pemain)[0] || null; simpan(); ke("beranda", {}, true);
@@ -992,6 +992,59 @@ app.addEventListener("keydown", (e) => {
     e.preventDefault(); const id = +el.dataset.keping; putarKata(G.keping[id].kata); pindahKeping(id, !G.jawab.includes(id));
   }
 });
+
+/* ================= BANNER PASANG APLIKASI (PWA) ================= */
+let promptPasang = null;
+const KUNCI_BANNER = "petualanganJuzAmma:bannerDitutup";
+function diAplikasi() {
+  return ["standalone", "fullscreen", "minimal-ui"].some((m) => matchMedia(`(display-mode: ${m})`).matches) || navigator.standalone === true;
+}
+const perangkatIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function perbaruiBanner() {
+  let el = document.getElementById("bannerPasang");
+  let ditutup = 0; try { ditutup = +localStorage.getItem(KUNCI_BANNER) || 0; } catch (e) { /* abaikan */ }
+  const tampilkan = !diAplikasi() && location.protocol.startsWith("http") && Date.now() - ditutup > 3 * 864e5 && !document.body.classList.contains("sedang-main");
+  document.body.classList.toggle("ada-banner", tampilkan);
+  if (!tampilkan) { if (el) el.remove(); return; }
+  if (el) return;
+  el = document.createElement("div");
+  el.id = "bannerPasang"; el.className = "banner-pasang"; el.setAttribute("role", "region"); el.setAttribute("aria-label", "Pasang aplikasi");
+  el.innerHTML = `<img src="icons/icon-192.png" alt="" width="48" height="48">
+    <div class="teks"><b>Pasang Aplikasi Juz 'Amma</b><small>Buka lebih cepat dan main tanpa internet</small></div>
+    <button class="btn kecil" data-pasang>Pasang</button>
+    <button class="tutup" aria-label="Tutup">×</button>`;
+  el.querySelector("[data-pasang]").onclick = pasangAplikasi;
+  el.querySelector(".tutup").onclick = () => { try { localStorage.setItem(KUNCI_BANNER, String(Date.now())); } catch (e) { /* abaikan */ } el.remove(); document.body.classList.remove("ada-banner"); };
+  app.before(el);
+}
+async function pasangAplikasi() {
+  if (diAplikasi()) { toast("Game ini sudah terpasang sebagai aplikasi."); return; }
+  if (promptPasang) {
+    const p = promptPasang; promptPasang = null;
+    p.prompt();
+    const { outcome } = await p.userChoice;
+    if (outcome === "accepted") { const el = $("#bannerPasang"); if (el) el.remove(); document.body.classList.remove("ada-banner"); }
+    return;
+  }
+  const ios = perangkatIOS();
+  const tirai = document.createElement("div");
+  tirai.className = "tirai";
+  tirai.innerHTML = `<div class="kartu"><div class="kepala"><div class="judul" style="padding:0">Pasang Aplikasi</div></div>
+    <div class="badan" style="text-align:center">
+      <img src="icons/icon-192.png" alt="" width="84" height="84" style="border-radius:20px;box-shadow:0 6px 14px rgba(0,0,0,.2)">
+      <ol class="langkah-pasang">${ios
+        ? `<li>Buka game ini di <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b> (kotak dengan panah ke atas).</li><li>Pilih <b>Tambah ke Layar Utama</b>, lalu ketuk <b>Tambah</b>.</li>`
+        : `<li>Ketuk menu <b>⋮</b> di pojok kanan atas Chrome.</li><li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li><li>Ketuk <b>Instal</b>. Ikon mushaf akan muncul di layar HP.</li>`}</ol>
+      <button class="btn blok" data-tutup>Mengerti</button></div></div>`;
+  tirai.onclick = (e) => { if (e.target === tirai || e.target.closest("[data-tutup]")) tirai.remove(); };
+  document.body.appendChild(tirai);
+}
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); promptPasang = e; perbaruiBanner(); });
+window.addEventListener("appinstalled", () => {
+  promptPasang = null; const el = $("#bannerPasang"); if (el) el.remove(); document.body.classList.remove("ada-banner");
+  toast("Alhamdulillah, aplikasi sudah terpasang! Buka dari ikon mushaf di layar HP.", 4000);
+});
+matchMedia("(display-mode: standalone)").addEventListener?.("change", perbaruiBanner);
 
 /* ================= LATAR DUNIA ================= */
 function pasangLatarDunia() {
