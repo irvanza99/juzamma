@@ -10,10 +10,10 @@ Game hafalan Juz 'Amma (surah 78–114) untuk anak. Anak mendengar ayat dari qar
 - **Suara di semua ayat:** ketuk kartu atau pilihan untuk mendengar, jadi anak yang belum lancar membaca tetap bisa bermain.
 - **Nyawa, bintang, poin, dan lencana** (Pembelajar, Pejuang, dan Penjaga Ayat).
 - **Bantuan Tilawah:** memutar satu surah penuh; layar terkunci dan suara tidak bisa dihentikan agar anak mendengar dengan seksama (2 kali per soal, tidak mengurangi bintang).
-- **4 Target Final:** Pulau Cahaya, Lembah Hikmah, Gunung Kesabaran, Langit Penjaga Ayat. Setiap target tuntas memberi trofi, aksesori Lebi, dan sertifikat bernama anak (gambar PNG dan PDF A4).
-- **Muraja'ah:** mengulang surah yang sudah dipelajari kapan saja; soal acak, memberi madu untuk Lebi tanpa mengubah bintang.
+- **4 Target Final:** Pulau Cahaya, Lembah Hikmah, Gunung Kesabaran, Langit Penjaga Ayat. Setiap target tuntas memberi trofi, aksesori Nahla, dan sertifikat bernama anak (gambar PNG dan PDF A4).
+- **Muraja'ah:** mengulang surah yang sudah dipelajari kapan saja; soal acak, memberi madu untuk Nahla tanpa mengubah bintang.
 - **Urutan bermain:** Berurutan atau Bebas (diatur di Pengaturan).
-- **Lebi, lebah peliharaan,** tumbuh dari telur menjadi Lebah Penjaga Ayat. Semangatnya naik saat anak bermain.
+- **Nahla, lebah peliharaan,** tumbuh dari telur menjadi Lebah Penjaga Ayat. Semangatnya naik saat anak bermain.
 - **Beberapa pemain** dalam satu perangkat, dengan peringkat dan progres per anak.
 - **Offline (PWA):** file game disimpan oleh *service worker*, dan suara qari disimpan di perangkat.
 
@@ -65,7 +65,7 @@ icons/                ikon aplikasi
 - **Suara qari:** diputar dan diunduh dari `cdn.islamic.network` dan `everyayah.com`. Suara per kata untuk potongan puzzle dari Quran.com (`audio.qurancdn.com/wbw`). File audio **tidak** disertakan di repositori ini. Rekaman qari memiliki hak cipta tersendiri, jadi periksa ketentuan masing-masing layanan sebelum digunakan di luar kegiatan pendidikan nonkomersial.
 - **Font:** Amiri, Lilita One, dan Nunito (SIL Open Font License 1.1). Lisensinya ada di folder `fonts/`.
 - **Aset gambar** di `img/aset/` (tokoh anak, lebah, pulau rumput, papan kayu, gulungan, tombol, hati, bintang, piala, dan lain-lain) dipotong dari lembar aset yang dibuat dengan ChatGPT oleh pembuat game. Pemakaiannya mengikuti ketentuan layanan tersebut.
-- **Ilustrasi vektor** (tahap telur–kepompong Lebi, ikon kecil) digambar dengan kode SVG di `js/art.js`.
+- **Ilustrasi vektor** (tahap telur–kepompong Nahla, ikon kecil) digambar dengan kode SVG di `js/art.js`.
 - **Latar dunia** (`img/latar-dunia.webp`) dibuat dengan generator gambar AI Canva milik pembuat game. Pemakaiannya mengikuti ketentuan Canva.
 
 Lisensi untuk kode game ini belum ditentukan. Tambahkan file `LICENSE` sesuai pilihanmu sebelum repositori dipublikasikan.

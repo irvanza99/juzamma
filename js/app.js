@@ -167,7 +167,7 @@ const KATA = {
 };
 function sapaanLebah() {
   const t = tahapLebah(), nama = esc(P().nama);
-  if (t === 0) return `Assalamu'alaikum, <b>${nama}</b>! Aku Lebi, masih di dalam telur. Kumpulkan ⭐ supaya aku menetas!`;
+  if (t === 0) return `Assalamu'alaikum, <b>${nama}</b>! Aku Nahla, masih di dalam telur. Kumpulkan ⭐ supaya aku menetas!`;
   return `Assalamu'alaikum, <b>${nama}</b>, ${ambil(KATA[suasana()])}`;
 }
 
@@ -526,13 +526,14 @@ function mulaiMisi(id, ganti = false) {
   if (m.mode === "sambung") {
     const ukuran = S.tingkat === "sulit" ? 4 : 3;
     G.soal = [];
-    for (let a = m.dari; a <= m.sampai; a += ukuran) G.soal.push([a, Math.min(a + ukuran - 1, m.sampai)]);
+    // ayat 1 selalu terpampang di gulungan, jadi susunan dimulai dari ayat 2
+    for (let a = Math.max(m.dari, 2); a <= m.sampai; a += ukuran) G.soal.push([a, Math.min(a + ukuran - 1, m.sampai)]);
     if (G.soal.length > 1 && G.soal[G.soal.length - 1][0] === G.soal[G.soal.length - 1][1]) { const akhir = G.soal.pop(); G.soal[G.soal.length - 1][1] = akhir[1]; }
     G.i = 0; siapkanSoal();
   } else {
     const s = SURAH[m.n];
     G.ayat = []; for (let no = m.dari; no <= m.sampai; no++) G.ayat.push({ n: m.n, no, teks: s.ayat[no - 1][0], arti: s.ayat[no - 1][1] });
-    const mudah = S.tingkat === "mudah" && G.ayat.length > 1;
+    const mudah = G.ayat.length > 1; // ayat pertama selalu terpampang
     G.slot = G.ayat.map((a, i) => (mudah && i === 0 ? a : null));
     G.kartu = acak(mudah ? G.ayat.slice(1) : G.ayat);
     if (G.kartu.length > 1 && G.kartu.every((a, i) => a.no === (mudah ? G.ayat.slice(1) : G.ayat)[i].no)) G.kartu.reverse();
@@ -666,8 +667,7 @@ function renderSambung(animasi = false) {
          <div style="margin-top:14px"><button class="btn besar" data-aksi="soalBerikut">${ikon("play")} ${G.i + 1 < G.soal.length ? "Lanjut" : "Selesai"}</button></div>`
       : `<div class="kontrol empat">${p ? `<button class="btn biru" data-aksi="dengarSoal">${ikon("speaker")} Ayat ${p}</button>` : ""}
          <button class="btn oranye" data-aksi="dengarTarget" ${p ? "" : 'style="grid-column:1/-1"'}>${ikon("speaker")} ${a === b ? `Ayat ${a}` : `Ayat ${a}–${b}`}</button>
-         ${tombolTilawah()}
-         <button class="btn ungu" data-aksi="petunjuk">${ikon("bulb")} Petunjuk</button></div>`}
+         <div style="grid-column:1/-1;display:grid">${tombolTilawah()}</div></div>`}
   `, `Soal ${G.i + 1} dari ${G.soal.length}`, animasi);
   G.goyang = null;
   if (animasi) tunda(() => (p ? putar(n, p) : null), 350);
@@ -687,8 +687,7 @@ function renderSusun(animasi = false) {
       <button class="kartu-ayat ${G.pilih === i ? "dipilih" : ""}" style="${G.sorot === i ? "outline:4px dashed #9a4dff;outline-offset:3px" : ""}" data-aksi="pilihKartu" data-i="${i}">${a.teks}</button>`).join("")}</div>
     <div class="pesan ${G.pesanTipe || ""}" id="pesan">${G.pesan || ""}</div>
     ${kosong < 0 ? "" : `<div class="kontrol empat"><button class="btn biru" data-aksi="dengarSlot">${ikon("speaker")} Ayat ${G.ayat[kosong].no}</button>
-      ${tombolTilawah()}
-      <button class="btn ungu" data-aksi="petunjukSusun" style="grid-column:1/-1">${ikon("bulb")} Petunjuk</button></div>`}
+      ${tombolTilawah()}</div>`}
   `, `${G.slot.filter(Boolean).length} dari ${G.slot.length} ayat`, animasi);
   G.goyangSlot = null;
   if (animasi && G.slot[0]) tunda(() => putar(G.m.n, G.slot[0].no), 350);
@@ -724,9 +723,9 @@ LAYAR.hasil = ({ id, b, poin, naik, target }) => {
       <span class="pita-hasil">${esc(s.nama)} • Misi ${m.k + 1} · ${m.label}</span>
       <div class="lencana">${gbr(b === 3 ? "piala" : b === 2 ? "lencana" : "medali", "lencana-gbr")}${LENCANA[b]}</div>
       ${target ? `<div class="target-tuntas" style="--w:${TARGET[target - 1].warna}">${gbr(TARGET[target - 1].hadiah, "trofi")}
-          <div><b>🏆 Target ${target} tuntas!</b><span>${esc(TARGET[target - 1].nama)} · Lebi mendapat ${esc(TARGET[target - 1].aksesori)}</span></div>
+          <div><b>🏆 Target ${target} tuntas!</b><span>${esc(TARGET[target - 1].nama)} · Nahla mendapat ${esc(TARGET[target - 1].aksesori)}</span></div>
           <button class="btn emas-btn kecil" data-aksi="sertifikat" data-t="${target}">🎓 Sertifikat</button></div>` : ""}
-      ${naik ? `<p class="subjudul" style="justify-content:center">🎊 Lebi tumbuh jadi ${TAHAP[naik].nama}!</p>` : `<p class="info">Lebi kenyang dan makin semangat! 🐝</p>`}
+      ${naik ? `<p class="subjudul" style="justify-content:center">🎊 Nahla tumbuh jadi ${TAHAP[naik].nama}!</p>` : `<p class="info">Nahla kenyang dan makin semangat! 🐝</p>`}
       <button class="btn biru kecil" data-aksi="dengarUlang" data-n="${m.n}" data-ayat="${ayatMisi.join(",")}">${ikon("speaker")} Dengar ulang semua ayat</button>
       <div class="aksi-hasil">
         ${berikut ? `<button class="btn" data-aksi="mainMisi" data-id="${berikut.id}" data-ganti="1">${ikon("play")} Lanjut</button>` : `<button class="btn" data-aksi="keBeranda">${ikon("home")} Peta</button>`}
@@ -786,7 +785,7 @@ LAYAR.sarang = () => {
   const t = tahapLebah(), tb = totalBintang(), next = TAHAP[t + 1], sm = semangat();
   const dari = TAHAP[t].min, persen = next ? ((tb - dari) / (next.min - dari)) * 100 : 100;
   pasang(`
-    <div class="kartu" style="margin-top:16px">${kepalaKartu("Sarang Lebah", `Lebi milik ${esc(P().nama)}`)}
+    <div class="kartu" style="margin-top:16px">${kepalaKartu("Sarang Lebah", `Nahla milik ${esc(P().nama)}`)}
       <div class="badan">
         <div class="sarang"><span id="pemandu">${lebahSVG(t, suasana(), t >= 3 ? "terbang" : "")}</span>
           <div class="subjudul" style="justify-content:center;margin:0">${TAHAP[t].nama}</div></div>
@@ -803,7 +802,7 @@ LAYAR.sarang = () => {
         <div class="tahap-daftar">${TAHAP.map((x, i) => `<div class="${i <= t ? "capai" : ""}">${lebahSVG(i, "senang")}${x.nama}</div>`).join("")}</div>
         <div class="kontrol"><button class="btn oranye" data-aksi="elus">🤲 Elus</button><button class="btn" data-aksi="mulai">${ikon("play")} Main</button>
           <button class="btn biru" data-aksi="ke" data-ke="murajaah">🔁 Muraja'ah</button><button class="btn emas-btn" data-aksi="ke" data-ke="prestasi">🏆 Prestasi</button></div>
-        <p class="info" style="margin-top:12px">Semangat Lebi naik setiap kamu menyelesaikan misi atau muraja'ah (muraja'ah juga memberi 🍯 madu), dan turun pelan kalau beberapa hari tidak bermain. Lebi tidak akan pernah mati, ia hanya mengantuk. 😊</p>
+        <p class="info" style="margin-top:12px">Semangat Nahla naik setiap kamu menyelesaikan misi atau muraja'ah (muraja'ah juga memberi 🍯 madu), dan turun pelan kalau beberapa hari tidak bermain. Nahla tidak akan pernah mati, ia hanya mengantuk. 😊</p>
       </div></div>`);
 };
 
@@ -861,7 +860,7 @@ LAYAR.pengaturan = () => {
           <button class="${S.tingkat === "mudah" ? "aktif" : ""}" data-aksi="tingkat" data-v="mudah">😊 Mudah</button>
           <button class="${S.tingkat === "sulit" ? "aktif" : ""}" data-aksi="tingkat" data-v="sulit">💪 Sulit</button>
         </div>
-        <p class="info">Mudah: 3 ayat per soal, ayat sangat panjang dipecah di tanda waqaf, dan ayat pertama Susun Ayat sudah terpasang. Sulit: 4 ayat per soal, lebih banyak ayat dipecah di tanda waqaf, ada 1 potongan pengecoh, dan mendengar ayat jawaban dihitung sebagai petunjuk.</p>
+        <p class="info">Mudah: 3 ayat per soal dan hanya ayat sangat panjang yang dipecah di tanda waqaf. Sulit: 4 ayat per soal, lebih banyak ayat dipecah di tanda waqaf, ada 1 potongan pengecoh, dan mendengar ayat jawaban membuat bintang paling banyak 2. Setiap soal selalu diawali ayat yang sudah terpampang.</p>
 
         <p class="subjudul" style="margin-top:20px">🗺️ Urutan bermain</p>
         <div class="pilihan">
@@ -901,15 +900,15 @@ LAYAR.bantuan = () => {
         <p class="subjudul">📖 Bantuan Tilawah</p>
         <p>Tombol <b>Tilawah</b> memutar bacaan satu surah penuh. Selama tilawah berbunyi, layar terkunci dan suara tidak bisa dihentikan, supaya anak mendengarkan dengan seksama. Bisa dipakai 2 kali per soal dan tidak mengurangi bintang.</p>
         <p class="subjudul">🏆 Target Final</p>
-        <p>Juz 'Amma dibagi menjadi 4 target: ${TARGET.map((t) => `<b>${esc(t.nama)}</b> (${esc(SURAH[t.dari].nama)}–${esc(SURAH[t.sampai].nama)})`).join(", ")}. Setiap target yang tuntas memberi trofi, aksesori untuk Lebi, dan sertifikat bernama anak (gambar dan PDF).</p>
+        <p>Juz 'Amma dibagi menjadi 4 target: ${TARGET.map((t) => `<b>${esc(t.nama)}</b> (${esc(SURAH[t.dari].nama)}–${esc(SURAH[t.sampai].nama)})`).join(", ")}. Setiap target yang tuntas memberi trofi, aksesori untuk Nahla, dan sertifikat bernama anak (gambar dan PDF).</p>
         <p class="subjudul">🔁 Muraja'ah</p>
-        <p>Menu untuk mengulang surah yang sudah dipelajari, kapan saja. Soalnya acak, bintang tidak berubah, dan Lebi mendapat madu.</p>
+        <p>Menu untuk mengulang surah yang sudah dipelajari, kapan saja. Soalnya acak, bintang tidak berubah, dan Nahla mendapat madu.</p>
         <p class="subjudul">🔢 Susun Ayat</p>
         <p>Ketuk kartu ayat untuk mendengarnya, lalu ketuk kotak bernomor yang sesuai urutannya.</p>
         <p class="subjudul">❤️ Nyawa & ⭐ Bintang</p>
-        <p>Setiap jawaban salah mengurangi satu nyawa. Bintang = sisa nyawa. Memakai Petunjuk membuat bintang paling banyak 2.</p>
-        <p class="subjudul">🐝 Lebi</p>
-        <p>Lebi adalah lebah peliharaanmu. Ia tumbuh dari telur menjadi Lebah Penjaga Ayat saat bintangmu bertambah.</p>
+        <p>Setiap jawaban salah mengurangi satu nyawa. Bintang = sisa nyawa. Di tingkat Sulit, mendengar ayat jawaban membuat bintang paling banyak 2.</p>
+        <p class="subjudul">🐝 Nahla</p>
+        <p>Nahla adalah lebah peliharaanmu. Ia tumbuh dari telur menjadi Lebah Penjaga Ayat saat bintangmu bertambah.</p>
         <p class="subjudul">📴 Main tanpa internet</p>
         <p>Buka game ini sekali saat online, lalu unduh suara qari di Pengaturan. Setelah itu game bisa dimainkan offline. Di HP, pilih “Tambahkan ke layar utama” agar terasa seperti aplikasi.</p>
         <p class="subjudul">📚 Sumber</p>
@@ -974,7 +973,7 @@ function mulaiMurajaah(daftarN, ganti = false) {
   const ukuran = S.tingkat === "sulit" ? 4 : 3, blok = [];
   daftarN.forEach((n) => {
     const jml = SURAH[n].ayat.length, b = [];
-    for (let a = 1; a <= jml; a += ukuran) b.push([a, Math.min(a + ukuran - 1, jml), n]);
+    for (let a = 2; a <= jml; a += ukuran) b.push([a, Math.min(a + ukuran - 1, jml), n]);
     if (b.length > 1 && b[b.length - 1][0] === b[b.length - 1][1]) { const akhir = b.pop(); b[b.length - 1][1] = akhir[1]; }
     blok.push(...b);
   });
@@ -1007,7 +1006,7 @@ LAYAR.murajaah = () => {
             <button class="btn biru kecil" data-aksi="murajaahSemua">${pilihanMurajaah.length === boleh.length ? "Kosongkan" : "Pilih semua"}</button></div>
           <div class="chip-daftar">${boleh.map((n) => `<button class="chip ${pilihanMurajaah.includes(n) ? "aktif" : ""}" data-aksi="murajaahPilih" data-n="${n}">
             <span class="arab">${SURAH[n].ar}</span>${esc(SURAH[n].nama)}</button>`).join("")}</div>
-          <p class="info" style="margin-top:10px">5 soal acak dari surah yang dipilih. Bintang tidak berubah, tetapi Lebi mendapat madu dan semangat.</p>
+          <p class="info" style="margin-top:10px">5 soal acak dari surah yang dipilih. Bintang tidak berubah, tetapi Nahla mendapat madu dan semangat.</p>
           <button class="btn besar" data-aksi="murajaahMulai" ${pilihanMurajaah.length ? "" : "disabled"}>🔁 Mulai Muraja'ah</button>`
         : `<p style="margin-top:14px">Belum ada surah untuk diulang. Selesaikan minimal satu misi dulu, ya! 😊</p>
            <button class="btn besar" data-aksi="mulai">${ikon("play")} Mulai Bermain</button>`}
@@ -1021,7 +1020,7 @@ LAYAR.hasilMurajaah = ({ madu, poin, soal, surah }) => {
       <div class="spanduk"><span>Muraja'ah Selesai!</span></div>
       <div class="poin">+${madu} MADU</div>
       <span class="pita-hasil">${soal} soal · ${(surah || []).map((n) => esc(SURAH[n].nama)).join(", ")}</span>
-      <p class="info">Lebi senang sekali! Semangatnya bertambah. Kamu juga mendapat ${poin} poin.</p>
+      <p class="info">Nahla senang sekali! Semangatnya bertambah. Kamu juga mendapat ${poin} poin.</p>
       <div class="aksi-hasil">
         <button class="btn" data-aksi="murajaahLagi">${ikon("replay")} Lagi</button>
         <button class="btn oranye" data-aksi="keBeranda">${ikon("home")} Beranda</button>
@@ -1050,7 +1049,7 @@ LAYAR.prestasi = () => {
               ${tuntas ? `<button class="btn emas-btn kecil" data-aksi="sertifikat" data-t="${t.no}">🎓 Sertifikat</button>` : `<span class="info">Hadiah: ${esc(t.aksesori)}</span>`}</div>
           </div>`;
         }).join("")}
-        <p class="subjudul" style="margin-top:18px">🐝 Koleksi Lebi</p>
+        <p class="subjudul" style="margin-top:18px">🐝 Koleksi Nahla</p>
         <div class="baris" style="gap:14px;align-items:center">${lebahSVG(Math.max(3, tahapLebah()), "senang", "lebah-koleksi")}
           <div class="info" style="flex:1">${TARGET.map((t) => `<div>${targetSelesai(t) ? "✅" : "⬜"} ${esc(t.aksesori)} <small>(Target ${t.no})</small></div>`).join("")}</div></div>
       </div></div>`);
@@ -1199,7 +1198,7 @@ const AKSI = {
   tingkat: (d) => { S.tingkat = d.v; simpan(); ke("pengaturan", {}, true); },
   pasangApp: () => pasangAplikasi(),
   hapusPemain: () => {
-    if (!confirm(`Hapus semua bintang, poin, dan Lebi milik ${P().nama}?`)) return;
+    if (!confirm(`Hapus semua bintang, poin, dan Nahla milik ${P().nama}?`)) return;
     delete S.pemain[S.aktif]; S.aktif = Object.keys(S.pemain)[0] || null; simpan(); ke("beranda", {}, true);
   },
   pilihPemain: (d) => { S.aktif = d.nama; simpan(); ke("beranda", {}, true); },
@@ -1240,22 +1239,8 @@ const AKSI = {
   putarKeping: (d) => dengarKeping(+d.id),
   dengarSoal: () => { const a = G.soal[G.i][0]; if (a > 1) putar(nSoal(), a - 1); },
   dengarTarget: () => {
-    if (S.tingkat === "sulit" && !G.pakaiPetunjuk) { G.pakaiPetunjuk = true; G.petunjuk++; toast("Di tingkat Sulit, mendengar ayat jawaban dihitung sebagai petunjuk."); }
+    if (S.tingkat === "sulit" && !G.pakaiPetunjuk) { G.pakaiPetunjuk = true; G.petunjuk++; toast("Di tingkat Sulit, mendengar ayat jawaban membuat bintang paling banyak 2."); }
     putarBerurutan(ayatSoal().map((no) => [nSoal(), no]));
-  },
-  petunjuk: () => {
-    if (G.terjawab) return;
-    // kembalikan potongan yang salah tempat, lalu pasang potongan benar berikutnya
-    let cocok = G.kunci;
-    while (cocok < G.jawab.length && G.keping[G.jawab[cocok]].teks === G.urutan[cocok]) cocok++;
-    const lepas = G.jawab.slice(cocok); G.jawab = G.jawab.slice(0, cocok); G.bank.push(...lepas);
-    const id = G.bank.find((x) => G.keping[x].teks === G.urutan[cocok] && !G.keping[x].umpan) ?? G.bank.find((x) => G.keping[x].teks === G.urutan[cocok]);
-    if (id == null) return;
-    G.bank = G.bank.filter((x) => x !== id); G.jawab.push(id); G.kunci = G.jawab.length;
-    if (!G.pakaiPetunjuk) { G.petunjuk++; G.pakaiPetunjuk = true; }
-    G.pesan = "Satu potongan sudah dipasang di tempatnya."; G.pesanTipe = "";
-    SFX.klik(); renderSambung(); putarKeping(G.keping[id]);
-    if (G.jawab.length === G.urutan.length) tunda(periksaJawaban, 350);
   },
   soalBerikut: () => {
     if (G.i + 1 < G.soal.length) { G.i++; siapkanSoal(); renderSambung(); tunda(() => AKSI.dengarSoal(), 250); window.scrollTo({ top: 0, behavior: "smooth" }); }
@@ -1289,12 +1274,6 @@ const AKSI = {
     }
   },
   dengarSlot: () => { const i = G.slot.findIndex((x) => !x); if (i >= 0) putar(G.ayat[i].n, G.ayat[i].no); },
-  petunjukSusun: () => {
-    const i = G.slot.findIndex((x) => !x); if (i < 0) return;
-    G.petunjuk++; G.sorot = G.kartu.findIndex((k) => k.teks === G.ayat[i].teks);
-    G.pesan = `Kartu bergaris ungu adalah ayat ${G.ayat[i].no}.`; G.pesanTipe = "";
-    SFX.klik(); renderSusun();
-  },
 };
 
 app.addEventListener("click", (e) => {
