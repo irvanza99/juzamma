@@ -573,6 +573,11 @@ function siapkanSoal() {
   }
   G.keping = Object.fromEntries([...benar, ...umpan].map((x) => [x.id, x]));
   G.urutan = benar.map((x) => x.teks);
+  // label kotak = nomor ayat; ayat yang dipecah di tanda waqaf diberi huruf (37a, 37b, ...)
+  G.label = benar.map((x, i) => {
+    const sama = benar.filter((y) => y.no === x.no);
+    return sama.length > 1 ? `${x.no}${"abcdefgh"[sama.indexOf(x)]}` : String(x.no);
+  });
   let bank = acak([...benar, ...umpan].map((x) => x.id));
   if (bank.length > 1 && bank.every((id, i) => benar[i] && G.keping[id].teks === benar[i].teks)) bank.reverse();
   G.bank = bank; G.jawab = []; G.kunci = 0;
@@ -647,7 +652,7 @@ function renderSambung(animasi = false) {
   const keping = (id, i, diJawab) => {
     const k = G.keping[id], kunci = diJawab && (i < G.kunci || G.terjawab);
     return `<div class="keping ${k.utuh ? "" : "waqaf"} ${kunci ? "terkunci" : ""} ${G.goyang && G.goyang.includes(id) ? "goyang" : ""}" data-keping="${id}" role="button" tabindex="0" aria-label="Potongan ayat: ketuk untuk mendengar, seret untuk memilih">
-      ${diJawab ? `<span class="urut">${i + 1}</span>` : ""}<span class="teks">${k.teks}</span><span class="spk-ikon" aria-hidden="true">${ikon("speaker")}</span></div>`;
+      ${diJawab ? `<span class="urut">${G.label[i]}</span>` : ""}<span class="teks">${k.teks}</span><span class="spk-ikon" aria-hidden="true">${ikon("speaker")}</span></div>`;
   };
   kerangkaMain(`
     <div class="pemandu"><span id="pemandu">${lebahSVG(t, G.terjawab ? "senang" : "biasa", t >= 3 ? "terbang" : "")}</span>
@@ -657,7 +662,7 @@ function renderSambung(animasi = false) {
     <div class="tanya">${p ? `Susun ${rentang} sesudahnya!` : `Susun ${rentang} dari awal surah!`}</div>
     <div class="zona-jawab ${G.terjawab ? "benar" : ""}" data-zona="jawab">
       ${G.jawab.map((id, i) => keping(id, i, true)).join("")}
-      ${[...Array(Math.max(0, sisa))].map((_, i) => `<div class="keping-kosong">${G.jawab.length + i + 1}</div>`).join("")}
+      ${[...Array(Math.max(0, sisa))].map((_, i) => `<div class="keping-kosong"><span>Ayat ${G.label[G.jawab.length + i]}</span></div>`).join("")}
     </div>
     ${G.terjawab ? "" : `<div class="info" style="text-align:center;margin:8px 0 4px">👆 Ketuk untuk mendengar · ✋ seret ke kotak atas untuk memilih</div>
     <div class="zona-bank" data-zona="bank">${G.bank.map((id) => keping(id, -1, false)).join("") || `<span class="info">Semua potongan sudah dipakai</span>`}</div>`}
