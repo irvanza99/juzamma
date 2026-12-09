@@ -243,9 +243,11 @@ function latarDunia() {
 const gbr = (nama, kelas = "", alt = "") => `<img src="img/aset/${nama}.webp" class="gbr ${kelas}" alt="${alt}" draggable="false" decoding="async">`;
 
 /* Tahap 0–2 digambar vektor (sel madu); tahap 3–4 memakai gambar lebah. */
-function lebahSVG(tahap = 3, mood = "biasa", kelas = "") {
+function lebahSVG(tahap = 3, mood = "biasa", kelas = "", aksesori = null) {
   if (tahap < 3) return lebahVektor(tahap, mood, kelas);
-  return `<span class="lebah lebah-foto mood-${mood} ${kelas}" aria-hidden="true">${gbr("lebah")}${tahap >= 4 ? gbr("lencana", "lencana-lebah") : ""}${mood === "ngantuk" ? '<span class="zzz">z<small>z</small></span>' : ""}</span>`;
+  // aksesori hadiah target: 1 bulan sabit, 2 lentera, 3 mahkota bintang, 4 cahaya emas
+  const aks = aksesori || (typeof aksesoriAktif === "function" ? aksesoriAktif() : []);
+  return `<span class="lebah lebah-foto mood-${mood} ${aks.includes(4) ? "aura-emas" : ""} ${kelas}" aria-hidden="true">${gbr("lebah")}${tahap >= 4 ? gbr("lencana", "lencana-lebah") : ""}${aks.includes(1) ? gbr("bulan", "aks-bulan") : ""}${aks.includes(2) ? gbr("lentera", "aks-lentera") : ""}${aks.includes(3) ? gbr("bintang", "aks-mahkota") : ""}${mood === "ngantuk" ? '<span class="zzz">z<small>z</small></span>' : ""}</span>`;
 }
 
 function bintangDeret(n, maks = 3, kelas = "") {

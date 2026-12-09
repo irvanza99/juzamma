@@ -9,10 +9,13 @@ Game hafalan Juz 'Amma (surah 78–114) untuk anak. Anak mendengar ayat dari qar
 - **Susun Ayat:** susun kartu ayat sesuai urutan nomor.
 - **Suara di semua ayat:** ketuk kartu atau pilihan untuk mendengar, jadi anak yang belum lancar membaca tetap bisa bermain.
 - **Nyawa, bintang, poin, dan lencana** (Pembelajar, Pejuang, dan Penjaga Ayat).
+- **Bantuan Tilawah:** memutar satu surah penuh; layar terkunci dan suara tidak bisa dihentikan agar anak mendengar dengan seksama (2 kali per soal, tidak mengurangi bintang).
+- **4 Target Final:** Pulau Cahaya, Lembah Hikmah, Gunung Kesabaran, Langit Penjaga Ayat. Setiap target tuntas memberi trofi, aksesori Lebi, dan sertifikat bernama anak (gambar PNG dan PDF A4).
+- **Muraja'ah:** mengulang surah yang sudah dipelajari kapan saja; soal acak, memberi madu untuk Lebi tanpa mengubah bintang.
+- **Urutan bermain:** Berurutan atau Bebas (diatur di Pengaturan).
 - **Lebi, lebah peliharaan,** tumbuh dari telur menjadi Lebah Penjaga Ayat. Semangatnya naik saat anak bermain.
 - **Beberapa pemain** dalam satu perangkat, dengan peringkat dan progres per anak.
 - **Offline (PWA):** file game disimpan oleh *service worker*, dan suara qari disimpan di perangkat.
-- **Mode guru** untuk membuka semua surah sekaligus.
 
 ## Menjalankan di komputer
 
