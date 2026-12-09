@@ -2,7 +2,7 @@
    Strategi: halaman & kode diambil dari jaringan dulu (selalu versi terbaru saat online),
    simpanan hanya dipakai saat offline. Gambar & font memakai simpanan dulu (jarang berubah).
    Naikkan VERSI setiap ada perubahan file. */
-const VERSI = "juz-amma-v13";
+const VERSI = "juz-amma-v14";
 const FILE = [
   "./",
   "index.html",

@@ -670,9 +670,7 @@ function renderSambung(animasi = false) {
     ${G.terjawab
       ? `<div class="terjemah">${ayatSoal().map((no) => `<div><b>${no}.</b> ${esc(SURAH[n].ayat[no - 1][1])}</div>`).join("")}</div>
          <div style="margin-top:14px"><button class="btn besar" data-aksi="soalBerikut">${ikon("play")} ${G.i + 1 < G.soal.length ? "Lanjut" : "Selesai"}</button></div>`
-      : `<div class="kontrol empat">${p ? `<button class="btn biru" data-aksi="dengarSoal">${ikon("speaker")} Ayat ${p}</button>` : ""}
-         <button class="btn oranye" data-aksi="dengarTarget" ${p ? "" : 'style="grid-column:1/-1"'}>${ikon("speaker")} ${a === b ? `Ayat ${a}` : `Ayat ${a}–${b}`}</button>
-         <div style="grid-column:1/-1;display:grid">${tombolTilawah()}</div></div>`}
+      : `<div class="kontrol satu">${tombolTilawah()}</div>`}
   `, `Soal ${G.i + 1} dari ${G.soal.length}`, animasi);
   G.goyang = null;
   if (animasi) tunda(() => (p ? putar(n, p) : null), 350);
@@ -865,7 +863,7 @@ LAYAR.pengaturan = () => {
           <button class="${S.tingkat === "mudah" ? "aktif" : ""}" data-aksi="tingkat" data-v="mudah">😊 Mudah</button>
           <button class="${S.tingkat === "sulit" ? "aktif" : ""}" data-aksi="tingkat" data-v="sulit">💪 Sulit</button>
         </div>
-        <p class="info">Mudah: 3 ayat per soal dan hanya ayat sangat panjang yang dipecah di tanda waqaf. Sulit: 4 ayat per soal, lebih banyak ayat dipecah di tanda waqaf, ada 1 potongan pengecoh, dan mendengar ayat jawaban membuat bintang paling banyak 2. Setiap soal selalu diawali ayat yang sudah terpampang.</p>
+        <p class="info">Mudah: 3 ayat per soal dan hanya ayat sangat panjang yang dipecah di tanda waqaf. Sulit: 4 ayat per soal, lebih banyak ayat dipecah di tanda waqaf, dan ada 1 potongan pengecoh. Setiap soal selalu diawali ayat yang sudah terpampang.</p>
 
         <p class="subjudul" style="margin-top:20px">🗺️ Urutan bermain</p>
         <div class="pilihan">
@@ -911,7 +909,7 @@ LAYAR.bantuan = () => {
         <p class="subjudul">🔢 Susun Ayat</p>
         <p>Ketuk kartu ayat untuk mendengarnya, lalu ketuk kotak bernomor yang sesuai urutannya.</p>
         <p class="subjudul">❤️ Nyawa & ⭐ Bintang</p>
-        <p>Setiap jawaban salah mengurangi satu nyawa. Bintang = sisa nyawa. Di tingkat Sulit, mendengar ayat jawaban membuat bintang paling banyak 2.</p>
+        <p>Setiap jawaban salah mengurangi satu nyawa. Bintang = sisa nyawa.</p>
         <p class="subjudul">🐝 Nahla</p>
         <p>Nahla adalah lebah peliharaanmu. Ia tumbuh dari telur menjadi Lebah Penjaga Ayat saat bintangmu bertambah.</p>
         <p class="subjudul">📴 Main tanpa internet</p>
@@ -1243,10 +1241,6 @@ const AKSI = {
   /* Sambung Ayat (puzzle) */
   putarKeping: (d) => dengarKeping(+d.id),
   dengarSoal: () => { const a = G.soal[G.i][0]; if (a > 1) putar(nSoal(), a - 1); },
-  dengarTarget: () => {
-    if (S.tingkat === "sulit" && !G.pakaiPetunjuk) { G.pakaiPetunjuk = true; G.petunjuk++; toast("Di tingkat Sulit, mendengar ayat jawaban membuat bintang paling banyak 2."); }
-    putarBerurutan(ayatSoal().map((no) => [nSoal(), no]));
-  },
   soalBerikut: () => {
     if (G.i + 1 < G.soal.length) { G.i++; siapkanSoal(); renderSambung(); tunda(() => AKSI.dengarSoal(), 250); window.scrollTo({ top: 0, behavior: "smooth" }); }
     else misiSelesai();
